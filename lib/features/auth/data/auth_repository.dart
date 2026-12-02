@@ -81,8 +81,10 @@ class AuthRepository {
     }
   }
 
-  /// Registro con confirmación inmediata vía backend (evita límite de correos)
-  /// y con fallback directo a Supabase Auth si el backend no está disponible.
+  /// Registro con confirmación inmediata vía backend (evita límite de correos).
+  /// Si el usuario ya existe, el error del backend se propaga sin reintentar
+  /// `signUp` directo: Supabase responde `200` con un usuario ofuscado y eso
+  /// hacía que la app creyera que el registro fue exitoso.
   Future<User> _createConfirmedUser({
     required Map<String, dynamic> body,
   }) async {
@@ -91,57 +93,21 @@ class AuthRepository {
       throw const AuthFailure('Supabase no está configurado');
     }
 
-    try {
-      final response = await _api.postMap('/auth/signup', body: body);
-      final accessToken = response['access_token']?.toString();
-      final refreshToken = response['refresh_token']?.toString();
-      if (accessToken == null || refreshToken == null) {
-        throw const AuthFailure(
-            'No se pudo iniciar la sesión después del registro');
-      }
-
-      await client.auth.setSession(refreshToken, accessToken: accessToken);
-      _api.setToken(accessToken);
-
-      final user = client.auth.currentUser;
-      if (user == null) {
-        throw const AuthFailure('No se pudo obtener el usuario creado');
-      }
-      return user;
-    } catch (e) {
-      if (e is Failure &&
-          (e.message.contains('ya se encuentra registrado') ||
-              e.message.contains('already registered') ||
-              e.message.contains('already exists'))) {
-        rethrow;
-      }
-
-      try {
-        final email = body['email']?.toString() ?? '';
-        final password = body['password']?.toString() ?? '';
-        final metadata = Map<String, dynamic>.from(body)
-          ..remove('password')
-          ..remove('email');
-        final res = await client.auth.signUp(
-          email: email,
-          password: password,
-          data: metadata,
-        );
-        if (res.session != null) {
-          _api.setToken(res.session!.accessToken);
-        }
-        final user = res.user ?? client.auth.currentUser;
-        if (user == null) {
-          throw const AuthFailure('No se pudo registrar el usuario');
-        }
-        return user;
-      } on AuthException catch (authErr) {
-        throw AuthFailure(_mapAuthMessage(authErr.message), code: authErr.code);
-      } catch (_) {
-        if (e is Failure) rethrow;
-        throw AuthFailure(e.toString());
-      }
+    final response = await _api.postMap('/auth/signup', body: body);
+    final accessToken = response['access_token']?.toString();
+    final refreshToken = response['refresh_token']?.toString();
+    if (accessToken == null || refreshToken == null) {
+      throw const AuthFailure('No se pudo iniciar la sesión después del registro');
     }
+
+    await client.auth.setSession(refreshToken, accessToken: accessToken);
+    _api.setToken(accessToken);
+
+    final user = client.auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('No se pudo obtener el usuario creado');
+    }
+    return user;
   }
 
   Future<AuthUser> signUpWithEmail({
@@ -180,7 +146,7 @@ class AuthRepository {
       );
       return await _resolveUser(user, fallbackRole: UserRole.customer);
     } on AuthException catch (error) {
-      throw AuthFailure(_mapAuthMessage(error.message), code: error.code);
+      throw AuthFailure(_mapAuthMessage(error.message, forSignUp: true), code: error.code);
     } on Failure {
       rethrow;
     } catch (error) {
@@ -245,7 +211,7 @@ class AuthRepository {
 
       return await _resolveUser(user, fallbackRole: UserRole.owner);
     } on AuthException catch (error) {
-      throw AuthFailure(_mapAuthMessage(error.message), code: error.code);
+      throw AuthFailure(_mapAuthMessage(error.message, forSignUp: true), code: error.code);
     } on Failure {
       rethrow;
     } catch (error) {
@@ -311,15 +277,18 @@ class AuthRepository {
     );
   }
 
-  static String _mapAuthMessage(String message) {
+  static String _mapAuthMessage(String message, {bool forSignUp = false}) {
     final m = message.toLowerCase();
     if (m.contains('invalid login credentials')) {
       return 'Correo o contraseña incorrectos';
     }
     if (m.contains('already registered') ||
         m.contains('already exists') ||
-        m.contains('user already registered')) {
-      return 'Este usuario ya se encuentra registrado. Por favor inicia sesión.';
+        m.contains('user already registered') ||
+        m.contains('ya se encuentra registrado')) {
+      return forSignUp
+          ? 'Estos datos junto con este usuario ya se encuentra registrado en nuestro sistema.'
+          : 'No se pudo iniciar sesión. Verifica tus datos.';
     }
     if (m.contains('password should be at least')) {
       return 'La contraseña no cumple el mínimo requerido';

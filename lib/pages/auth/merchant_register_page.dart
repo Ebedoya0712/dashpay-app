@@ -9,6 +9,7 @@ import 'package:heroicons/heroicons.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tailwind_extensions.dart';
 import '../../core/utils/validators.dart';
+import '../../core/widgets/connectivity_error_dialog.dart';
 import '../../features/auth/providers/auth_controller.dart';
 import '../../routing/app_router.dart';
 
@@ -93,7 +94,16 @@ class _MerchantRegisterPageState extends ConsumerState<MerchantRegisterPage> {
     ref.listen(authControllerProvider, (_, next) {
       final error = next.error;
       if (error != null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()), backgroundColor: AppColors.danger));
+        if (ConnectivityErrorDialog.isConnectivityFailure(error)) {
+          ConnectivityErrorDialog.show(context, error);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(error.toString()),
+              backgroundColor: AppColors.danger,
+            ),
+          );
+        }
       }
     });
 

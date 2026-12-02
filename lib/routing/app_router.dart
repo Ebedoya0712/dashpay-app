@@ -12,6 +12,7 @@ import '../pages/auth/onboarding_page.dart';
 import '../pages/auth/register_page.dart';
 import '../pages/auth/splash_loader_page.dart';
 import '../pages/customer/customer_shell_page.dart';
+import '../pages/customer/merchant_detail_page.dart';
 import '../pages/customer/qr_ticket_page.dart';
 import '../pages/guard/guard_scanner_page.dart';
 import '../pages/merchant/merchant_shell_page.dart';
@@ -27,6 +28,7 @@ class AppRoutes {
   static const String registerMerchant = '/register/merchant';
   static const String hola = '/hola';
   static const String customer = '/customer';
+  static const String customerMerchant = '/customer/merchant';
   static const String customerTicket = '/customer/ticket';
   static const String merchant = '/merchant';
   static const String guard = '/guard';
@@ -132,6 +134,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.customer,
         builder: (context, state) => const CustomerShellPage(),
         routes: [
+          GoRoute(
+            path: 'merchant',
+            builder: (context, state) => MerchantDetailPage(
+              merchantName: state.uri.queryParameters['name'] ?? 'Comercio',
+            ),
+          ),
           GoRoute(
             path: 'ticket',
             builder: (context, state) => const QrTicketPage(),

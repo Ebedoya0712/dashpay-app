@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/data/demo_store.dart';
 import '../../core/utils/formatters.dart';
@@ -32,10 +33,19 @@ class _CustomerHomePageState extends ConsumerState<CustomerHomePage> {
   final TextEditingController _searchController = TextEditingController();
   bool _hideBalance = false;
   bool _showAll = false;
+  bool _isLoading = true;
   double _balanceUsd = 124.50;
   String _lastTopUp = '+\$20.00 (Hoy)';
   String _selectedStore = _stores.first;
   String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _isLoading = false);
+    });
+  }
 
   @override
   void dispose() {
@@ -141,6 +151,13 @@ class _CustomerHomePageState extends ConsumerState<CustomerHomePage> {
     final displayName =
         (user?.name.trim().isNotEmpty ?? false) ? user!.name : 'Juan Perez';
     final vesEquivalent = Formatters.number(_balanceUsd * cart.bcvRate);
+
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: _CustomerHomeSkeleton(),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -301,12 +318,7 @@ class _CustomerHomePageState extends ConsumerState<CustomerHomePage> {
                 _AffiliatedMerchantsSection(
                   onMerchantTap: (name) {
                     setState(() => _selectedStore = name);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Comercio seleccionado: $name'),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
+                    context.push('/customer/merchant?name=${Uri.encodeComponent(name)}');
                   },
                 ),
               ],
@@ -1068,6 +1080,188 @@ class _MerchantGlassCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CustomerHomeSkeleton extends StatefulWidget {
+  const _CustomerHomeSkeleton();
+
+  @override
+  State<_CustomerHomeSkeleton> createState() => _CustomerHomeSkeletonState();
+}
+
+class _CustomerHomeSkeletonState extends State<_CustomerHomeSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final v = _c.value;
+        return Stack(
+          children: [
+            Positioned(
+              top: 70,
+              right: -60,
+              child: IgnorePointer(
+                child: Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        _kDashGreen.withValues(alpha: 0.14),
+                        _kDashGreen.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: ListView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
+                    children: [
+                      Row(
+                        children: [
+                          _SkelBox(width: 48, height: 48, radius: 24, value: v),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _SkelBox(width: 80, height: 12, radius: 6, value: v),
+                                const SizedBox(height: 8),
+                                _SkelBox(width: 140, height: 16, radius: 8, value: v),
+                              ],
+                            ),
+                          ),
+                          _SkelBox(width: 40, height: 40, radius: 20, value: v),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      _SkelBox(height: 180, radius: 28, value: v),
+                      const SizedBox(height: 18),
+                      _SkelBox(height: 52, radius: 18, value: v),
+                      const SizedBox(height: 14),
+                      _SkelBox(height: 54, radius: 18, value: v),
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          _SkelBox(width: 180, height: 20, radius: 8, value: v),
+                          const Spacer(),
+                          _SkelBox(width: 70, height: 16, radius: 8, value: v),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: 4,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.72,
+                        ),
+                        itemBuilder: (_, __) => _SkelBox(radius: 22, value: v),
+                      ),
+                      const SizedBox(height: 26),
+                      _SkelBox(width: 180, height: 20, radius: 8, value: v),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(child: _SkelBox(height: 92, radius: 20, value: v)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _SkelBox(height: 92, radius: 20, value: v)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _SkelBox(height: 92, radius: 20, value: v)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SkelBox extends StatelessWidget {
+  const _SkelBox({
+    this.width,
+    this.height,
+    required this.radius,
+    required this.value,
+  });
+
+  final double? width;
+  final double? height;
+  final double radius;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final slide = -1.5 + (value * 3.0);
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(color: Colors.white.withValues(alpha: 0.07)),
+          FractionallySizedBox(
+            widthFactor: 0.55,
+            alignment: Alignment(slide.clamp(-2.0, 2.0), 0),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.0),
+                    Colors.white.withValues(alpha: 0.10),
+                    Colors.white.withValues(alpha: 0.18),
+                    Colors.white.withValues(alpha: 0.10),
+                    Colors.white.withValues(alpha: 0.0),
+                  ],
+                  stops: const [0.0, 0.25, 0.5, 0.75, 1.0],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

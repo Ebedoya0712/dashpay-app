@@ -10,9 +10,14 @@ import 'package:flutter/foundation.dart';
 ///   --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
 /// ```
 abstract final class AppConfig {
-  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const String supabaseAnonKey =
-      String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://lfmvxthknfiluopvrick.supabase.co',
+  );
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: 'sb_publishable_J-jPz1JWgb0DG3jlRrQkTA_GbzcAipo',
+  );
 
   static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
@@ -28,7 +33,7 @@ abstract final class AppConfig {
   /// verificaciones viven en memoria (`DemoStore`).
   static const bool demoMode = bool.fromEnvironment(
     'DEMO_MODE',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static const String demoGuardPin = String.fromEnvironment(
